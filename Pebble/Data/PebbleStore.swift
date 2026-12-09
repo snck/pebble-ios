@@ -30,6 +30,8 @@ final class PebbleStore {
     }
     /// Starts off each time the app opens (per SPEC.md).
     var includeFixed: Bool = false
+    /// Opt-in amounts on the Report screen; starts off each time the app opens.
+    var showReportAmounts: Bool = false
 
     private(set) var categories: CategoryCollections = .empty
     private(set) var settings: AppSettings = AppSettings(currency: "USD")

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ReportScreen: View {
     @Bindable var store: PebbleStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var openCategory: Category?
 
     private var canNext: Bool {
@@ -36,6 +37,15 @@ struct ReportScreen: View {
         ReportEngine.compareShares(current: report, previous: previousReport)
     }
 
+    private var totals: ReportTotals? {
+        guard store.showReportAmounts, !report.rows.isEmpty else { return nil }
+        return ReportEngine.computeTotals(
+            expenses: store.monthExpenses,
+            categoriesById: store.categories.byId,
+            includeFixed: store.includeFixed
+        )
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             PeriodNavView(
@@ -58,22 +68,64 @@ struct ReportScreen: View {
                             .padding(.bottom, 12)
 
                         if !store.monthExpenses.isEmpty {
-                            Toggle(isOn: $store.includeFixed) {
-                                Text("Include fixed costs")
-                                    .font(.system(size: 16))
-                                    .foregroundStyle(Theme.text)
+                            VStack(spacing: 0) {
+                                Toggle(isOn: $store.includeFixed) {
+                                    Text("Include fixed costs")
+                                        .font(.system(size: 16))
+                                        .foregroundStyle(Theme.text)
+                                }
+                                .tint(Theme.accent)
+                                .frame(minHeight: 44)
+
+                                if !report.rows.isEmpty {
+                                    Toggle(isOn: $store.showReportAmounts.animation(reduceMotion ? nil : .easeInOut(duration: 0.2))) {
+                                        Text("Show amounts")
+                                            .font(.system(size: 16))
+                                            .foregroundStyle(Theme.text)
+                                    }
+                                    .tint(Theme.accent)
+                                    .frame(minHeight: 44)
+                                }
                             }
-                            .tint(Theme.accent)
-                            .frame(minHeight: 48)
                             .padding(.bottom, 8)
                         }
 
                         if !report.rows.isEmpty {
+                            if let totals {
+                                let formattedTotal = Money.formatAmount(totals.totalAmount, currency: store.settings.currency)
+                                HStack {
+                                    Text("Total")
+                                        .font(.system(size: 15.5))
+                                        .foregroundStyle(Theme.muted)
+                                    Spacer(minLength: 12)
+                                    Text(formattedTotal)
+                                        .font(.system(size: 20, weight: .semibold))
+                                        .monospacedDigit()
+                                        .foregroundStyle(Theme.text)
+                                }
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 52)
+                                .background(
+                                    Theme.surface,
+                                    in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                                )
+                                .padding(.bottom, 12)
+                                .accessibilityElement(children: .combine)
+                                .accessibilityLabel("Total spending for \(monthLabel), \(formattedTotal)")
+                                .transition(.opacity)
+                            }
+
                             VStack(spacing: 0) {
                                 ForEach(report.rows) { row in
+                                    let amountText: String? = totals.flatMap { t in
+                                        t.byCategoryId[row.category.id].map {
+                                            Money.formatAmount($0, currency: store.settings.currency)
+                                        }
+                                    }
                                     ReportBarRow(
                                         row: row,
                                         change: changes[row.category.id],
+                                        amountText: amountText,
                                         onOpen: { openCategory = row.category }
                                     )
                                 }
@@ -129,6 +181,7 @@ struct ReportScreen: View {
 private struct ReportBarRow: View {
     let row: ReportRow
     let change: String?
+    let amountText: String?
     let onOpen: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -157,18 +210,26 @@ private struct ReportBarRow: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                    HStack(spacing: 0) {
-                        Text(row.label)
+                    if let amountText {
+                        Text(amountText)
                             .font(.system(size: 16, weight: .semibold))
                             .monospacedDigit()
                             .foregroundStyle(Theme.text)
-                        if let change {
-                            Text(" · \(change)")
-                                .font(.system(size: 13.5))
-                                .foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: true, vertical: false)
+                    } else {
+                        HStack(spacing: 0) {
+                            Text(row.label)
+                                .font(.system(size: 16, weight: .semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(Theme.text)
+                            if let change {
+                                Text(" · \(change)")
+                                    .font(.system(size: 13.5))
+                                    .foregroundStyle(Theme.muted)
+                            }
                         }
+                        .fixedSize(horizontal: true, vertical: false)
                     }
-                    .fixedSize(horizontal: true, vertical: false)
                 }
 
                 GeometryReader { geo in
@@ -183,13 +244,31 @@ private struct ReportBarRow: View {
                 }
                 .frame(height: 10)
                 .accessibilityHidden(true)
+
+                if amountText != nil {
+                    HStack(spacing: 0) {
+                        Text(row.label)
+                            .font(.system(size: 13, weight: .medium))
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.muted)
+                        if let change {
+                            Text(" · \(change)")
+                                .font(.system(size: 13))
+                                .foregroundStyle(Theme.muted)
+                        }
+                    }
+                }
             }
             .padding(.vertical, 10)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(
-            "\(row.category.name), \(row.label) of spending\(change.map { ", \($0)" } ?? ""). Show expenses"
-        )
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    private var accessibilityLabel: String {
+        let amountPart = amountText.map { ", \($0)" } ?? ""
+        let changePart = change.map { ", \($0)" } ?? ""
+        return "\(row.category.name)\(amountPart), \(row.label) of spending\(changePart). Show expenses"
     }
 }

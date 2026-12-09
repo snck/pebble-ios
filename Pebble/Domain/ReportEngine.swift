@@ -23,6 +23,13 @@ struct Report: Equatable, Sendable {
     let hiddenFixedCount: Int
 }
 
+/// Opt-in monetary totals for the Report screen. Computed separately from `Report`
+/// so amounts are only calculated and displayed when the user explicitly chooses to view them.
+struct ReportTotals: Equatable, Sendable {
+    let totalAmount: Int64
+    let byCategoryId: [String: Int64]
+}
+
 enum ReportEngine {
     private static func unknownCategory(id: String) -> Category {
         Category(
@@ -125,5 +132,27 @@ enum ReportEngine {
             }
         }
         return notes
+    }
+
+    /// Computes total and per-category amounts in minor units for the same expense set
+    /// included in `computeReport` (respecting `includeFixed`).
+    static func computeTotals(
+        expenses: [Expense],
+        categoriesById: [String: Category],
+        includeFixed: Bool
+    ) -> ReportTotals {
+        var total: Int64 = 0
+        var byCategory: [String: Int64] = [:]
+
+        for expense in expenses {
+            let category = categoriesById[expense.categoryId] ?? unknownCategory(id: expense.categoryId)
+            if category.isFixed && !includeFixed {
+                continue
+            }
+            total += expense.amount
+            byCategory[category.id, default: 0] += expense.amount
+        }
+
+        return ReportTotals(totalAmount: total, byCategoryId: byCategory)
     }
 }

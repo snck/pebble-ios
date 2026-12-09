@@ -141,4 +141,36 @@ final class ReportEngineTests: XCTestCase {
         XCTAssertTrue(ReportEngine.compareShares(current: makeReport([("food", 1)]), previous: makeReport([])).isEmpty)
         XCTAssertTrue(ReportEngine.compareShares(current: makeReport([("food", 1)]), previous: makeReport([("rent", 1)])).isEmpty)
     }
+
+    func testComputeTotalsRespectsIncludeFixedAndAggregatesCategories() {
+        let expenses = [
+            exp("food", 300),
+            exp("transport", 600),
+            exp("food", 450),
+            exp("rent", 10_000),
+            exp("old", 250),
+        ]
+
+        let variableOnly = ReportEngine.computeTotals(
+            expenses: expenses,
+            categoriesById: categories,
+            includeFixed: false
+        )
+        XCTAssertEqual(variableOnly.totalAmount, 1600)
+        XCTAssertEqual(variableOnly.byCategoryId, ["food": 750, "transport": 600, "old": 250])
+
+        let withFixed = ReportEngine.computeTotals(
+            expenses: expenses,
+            categoriesById: categories,
+            includeFixed: true
+        )
+        XCTAssertEqual(withFixed.totalAmount, 11_600)
+        XCTAssertEqual(withFixed.byCategoryId, ["food": 750, "transport": 600, "rent": 10_000, "old": 250])
+
+        let empty = ReportEngine.computeTotals(expenses: [], categoriesById: categories, includeFixed: false)
+        XCTAssertEqual(empty, ReportTotals(totalAmount: 0, byCategoryId: [:]))
+
+        let onlyFixed = ReportEngine.computeTotals(expenses: [exp("rent", 5000)], categoriesById: categories, includeFixed: false)
+        XCTAssertEqual(onlyFixed, ReportTotals(totalAmount: 0, byCategoryId: [:]))
+    }
 }
