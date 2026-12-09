@@ -33,6 +33,10 @@ struct SettingsScreen: View {
     @State private var pendingImport: PendingImport?
     @State private var dataMessage: String?
 
+    private var canReorder: Bool {
+        store.categories.active.count >= 2
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             Text("Settings")
@@ -41,21 +45,33 @@ struct SettingsScreen: View {
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(Theme.bg)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    categoriesSection
-                    currencySection
-                    dataSection
+            List {
+                categoriesSection
+                if !store.categories.archived.isEmpty {
+                    archivedSection
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 32)
-                .frame(maxWidth: Theme.maxContentWidth)
-                .frame(maxWidth: .infinity)
+                currencySection
+                dataSection
             }
+            .listStyle(.insetGrouped)
+            .listSectionSpacing(20)
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
             .scrollBounceBehavior(.basedOnSize)
+            .contentMargins(.top, 4, for: .scrollContent)
+            .environment(\.editMode, .constant(reordering ? .active : .inactive))
+            .frame(maxWidth: Theme.maxContentWidth)
+            .frame(maxWidth: .infinity)
         }
         .background(Theme.bg.ignoresSafeArea())
+        .onChange(of: store.categories.active.count) { _, count in
+            if count < 2 && reordering {
+                reordering = false
+            }
+        }
+        .onDisappear {
+            reordering = false
+        }
         .sheet(item: $categorySheet) { mode in
             CategoryEditSheet(
                 category: mode.category,
@@ -94,152 +110,151 @@ struct SettingsScreen: View {
 
     // MARK: - Sections
 
+    private var rowInsets: EdgeInsets {
+        EdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14)
+    }
+
     private var categoriesSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        Section {
+            ForEach(store.categories.active) { category in
+                if reordering {
+                    HStack(spacing: 8) {
+                        CategoryRowLabel(category: category)
+                        Spacer(minLength: 8)
+                    }
+                    .frame(minHeight: 40)
+                    .contentShape(Rectangle())
+                } else {
+                    Button {
+                        categorySheet = .edit(category)
+                    } label: {
+                        HStack(spacing: 8) {
+                            CategoryRowLabel(category: category)
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundStyle(Theme.muted)
+                        }
+                        .frame(minHeight: 40)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .onMove { source, destination in
+                store.moveCategories(fromOffsets: source, toOffset: destination)
+            }
+            .moveDisabled(!reordering)
+            .deleteDisabled(true)
+            .listRowBackground(Theme.surface)
+            .listRowSeparatorTint(Theme.line)
+            .listRowInsets(rowInsets)
+
+            if !reordering {
+                Button {
+                    categorySheet = .new
+                } label: {
+                    Text("+ Add category")
+                        .font(.system(size: 16))
+                        .foregroundStyle(Theme.accent)
+                        .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .moveDisabled(true)
+                .deleteDisabled(true)
+                .listRowBackground(Theme.surface)
+                .listRowSeparatorTint(Theme.line)
+                .listRowInsets(rowInsets)
+            }
+        } header: {
             HStack {
                 Text("CATEGORIES")
                     .font(.system(size: 13, weight: .semibold))
                     .tracking(0.5)
                     .foregroundStyle(Theme.muted)
                 Spacer()
-                Button(reordering ? "Done" : "Reorder") {
-                    reordering.toggle()
-                }
-                .font(.system(size: 15.5))
-                .foregroundStyle(Theme.accent)
-                .frame(minHeight: 44)
-            }
-
-            VStack(spacing: 0) {
-                ForEach(Array(store.categories.active.enumerated()), id: \.element.id) { index, category in
-                    if index > 0 {
-                        Divider().overlay(Theme.line)
-                    }
-                    if reordering {
-                        HStack(spacing: 4) {
-                            CategoryRowLabel(category: category)
-                            Spacer(minLength: 8)
-                            Button {
-                                store.moveCategory(id: category.id, direction: -1)
-                            } label: {
-                                Image(systemName: "chevron.up")
-                                    .font(.system(size: 16, weight: .medium))
-                                    .foregroundStyle(Theme.text)
-                                    .opacity(index == 0 ? 0.25 : 1)
-                                    .frame(width: 44, height: 44)
-                                    .contentShape(Circle())
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(index == 0)
-                            .accessibilityLabel("Move \(category.name) up")
-
-                            Button {
-                                store.moveCategory(id: category.id, direction: 1)
-                            } label: {
-                                Image(systemName: "chevron.down")
-                                    .font(.system(size: 16, weight: .medium))
-                                    .foregroundStyle(Theme.text)
-                                    .opacity(index == store.categories.active.count - 1 ? 0.25 : 1)
-                                    .frame(width: 44, height: 44)
-                                    .contentShape(Circle())
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(index == store.categories.active.count - 1)
-                            .accessibilityLabel("Move \(category.name) down")
+                if canReorder {
+                    Button(reordering ? "Done" : "Reorder") {
+                        withAnimation {
+                            reordering.toggle()
                         }
-                        .padding(.leading, 14)
-                        .padding(.trailing, 6)
-                        .frame(minHeight: 52)
-                    } else {
-                        Button {
-                            categorySheet = .edit(category)
-                        } label: {
-                            HStack(spacing: 8) {
-                                CategoryRowLabel(category: category)
-                                Spacer(minLength: 8)
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 14, weight: .medium))
-                                    .foregroundStyle(Theme.muted)
-                            }
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 52)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
                     }
-                }
-
-                if !reordering {
-                    Divider().overlay(Theme.line)
-                    Button {
-                        categorySheet = .new
-                    } label: {
-                        Text("+ Add category")
-                            .font(.system(size: 16))
-                            .foregroundStyle(Theme.accent)
-                            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                            .padding(.horizontal, 14)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                    .font(.system(size: 15.5))
+                    .foregroundStyle(Theme.accent)
+                    .frame(minHeight: 36)
                 }
             }
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            .textCase(nil)
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+        }
+    }
 
-            if !store.categories.archived.isEmpty {
-                DisclosureGroup(isExpanded: $archivedExpanded) {
-                    VStack(spacing: 0) {
-                        ForEach(Array(store.categories.archived.enumerated()), id: \.element.id) { index, category in
-                            if index > 0 {
-                                Divider().overlay(Theme.line)
-                            }
-                            HStack(spacing: 8) {
-                                CategoryRowLabel(category: category)
-                                Spacer(minLength: 8)
-                                Button("Restore") {
-                                    restoreError = store.restoreCategory(id: category.id)
-                                }
-                                .font(.system(size: 15.5))
-                                .foregroundStyle(Theme.accent)
-                                .frame(minWidth: 64, minHeight: 44, alignment: .trailing)
-                            }
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 52)
-                        }
-                    }
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-                    .padding(.top, 4)
-
-                    if let restoreError {
-                        Text("\(restoreError.message) Rename one of them first.")
-                            .font(.system(size: 14.5))
-                            .foregroundStyle(Theme.text)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 10)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Theme.chip, in: RoundedRectangle(cornerRadius: Theme.inputRadius, style: .continuous))
-                            .padding(.top, 8)
-                    }
-                } label: {
+    private var archivedSection: some View {
+        Section {
+            Button {
+                withAnimation {
+                    archivedExpanded.toggle()
+                }
+            } label: {
+                HStack(spacing: 8) {
                     Text("Archived (\(store.categories.archived.count))")
                         .font(.system(size: 15))
                         .foregroundStyle(Theme.muted)
-                        .frame(minHeight: 44, alignment: .leading)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Theme.muted)
+                        .rotationEffect(.degrees(archivedExpanded ? 90 : 0))
                 }
-                .tint(Theme.muted)
-                .padding(.top, 8)
+                .frame(minHeight: 40)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .moveDisabled(true)
+            .deleteDisabled(true)
+            .listRowBackground(Theme.surface)
+            .listRowSeparatorTint(Theme.line)
+            .listRowInsets(rowInsets)
+
+            if archivedExpanded {
+                ForEach(store.categories.archived) { category in
+                    HStack(spacing: 8) {
+                        CategoryRowLabel(category: category)
+                        Spacer(minLength: 8)
+                        Button("Restore") {
+                            restoreError = store.restoreCategory(id: category.id)
+                        }
+                        .font(.system(size: 15.5))
+                        .foregroundStyle(Theme.accent)
+                        .buttonStyle(.plain)
+                        .frame(minWidth: 64, minHeight: 40, alignment: .trailing)
+                    }
+                    .frame(minHeight: 40)
+                }
+                .moveDisabled(true)
+                .deleteDisabled(true)
+                .listRowBackground(Theme.surface)
+                .listRowSeparatorTint(Theme.line)
+                .listRowInsets(rowInsets)
+            }
+        } footer: {
+            if archivedExpanded, let restoreError {
+                Text("\(restoreError.message) Rename one of them first.")
+                    .font(.system(size: 14.5))
+                    .foregroundStyle(Theme.text)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.chip, in: RoundedRectangle(cornerRadius: Theme.inputRadius, style: .continuous))
+                    .textCase(nil)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
             }
         }
     }
 
     private var currencySection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("CURRENCY")
-                .font(.system(size: 13, weight: .semibold))
-                .tracking(0.5)
-                .foregroundStyle(Theme.muted)
-                .frame(minHeight: 36, alignment: .leading)
-
+        Section {
             Button {
                 choosingCurrency = true
             } label: {
@@ -257,69 +272,85 @@ struct SettingsScreen: View {
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(Theme.muted)
                 }
-                .padding(.horizontal, 14)
-                .frame(minHeight: 52)
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+                .frame(minHeight: 40)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .moveDisabled(true)
+            .deleteDisabled(true)
+            .listRowBackground(Theme.surface)
+            .listRowSeparatorTint(Theme.line)
+            .listRowInsets(rowInsets)
+        } header: {
+            Text("CURRENCY")
+                .font(.system(size: 13, weight: .semibold))
+                .tracking(0.5)
+                .foregroundStyle(Theme.muted)
+                .textCase(nil)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 6, trailing: 0))
         }
     }
 
     private var dataSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        Section {
+            Button {
+                exportBackup()
+            } label: {
+                Text("Export backup")
+                    .font(.system(size: 16))
+                    .foregroundStyle(Theme.text)
+                    .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .moveDisabled(true)
+            .deleteDisabled(true)
+            .listRowBackground(Theme.surface)
+            .listRowSeparatorTint(Theme.line)
+            .listRowInsets(rowInsets)
+
+            Button {
+                dataMessage = nil
+                importingFile = true
+            } label: {
+                Text("Import backup")
+                    .font(.system(size: 16))
+                    .foregroundStyle(Theme.text)
+                    .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .moveDisabled(true)
+            .deleteDisabled(true)
+            .listRowBackground(Theme.surface)
+            .listRowSeparatorTint(Theme.line)
+            .listRowInsets(rowInsets)
+        } header: {
             Text("YOUR DATA")
                 .font(.system(size: 13, weight: .semibold))
                 .tracking(0.5)
                 .foregroundStyle(Theme.muted)
-                .frame(minHeight: 36, alignment: .leading)
+                .textCase(nil)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 6, trailing: 0))
+        } footer: {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Everything is stored only on this device. Export a backup now and then, and keep it somewhere safe.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.muted)
+                    .padding(.horizontal, 4)
 
-            VStack(spacing: 0) {
-                Button {
-                    exportBackup()
-                } label: {
-                    Text("Export backup")
-                        .font(.system(size: 16))
+                if let dataMessage {
+                    Text(dataMessage)
+                        .font(.system(size: 14.5))
                         .foregroundStyle(Theme.text)
-                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                        .padding(.horizontal, 14)
-                        .contentShape(Rectangle())
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Theme.chip, in: RoundedRectangle(cornerRadius: Theme.inputRadius, style: .continuous))
                 }
-                .buttonStyle(.plain)
-
-                Divider().overlay(Theme.line)
-
-                Button {
-                    dataMessage = nil
-                    importingFile = true
-                } label: {
-                    Text("Import backup")
-                        .font(.system(size: 16))
-                        .foregroundStyle(Theme.text)
-                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                        .padding(.horizontal, 14)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
             }
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-
-            Text("Everything is stored only on this device. Export a backup now and then, and keep it somewhere safe.")
-                .font(.system(size: 13))
-                .foregroundStyle(Theme.muted)
-                .padding(.horizontal, 4)
-                .padding(.top, 8)
-
-            if let dataMessage {
-                Text(dataMessage)
-                    .font(.system(size: 14.5))
-                    .foregroundStyle(Theme.text)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.chip, in: RoundedRectangle(cornerRadius: Theme.inputRadius, style: .continuous))
-                    .padding(.top, 10)
-            }
+            .textCase(nil)
+            .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
         }
     }
 

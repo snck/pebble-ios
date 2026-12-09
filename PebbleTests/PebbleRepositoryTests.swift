@@ -178,9 +178,9 @@ final class PebbleRepositoryTests: XCTestCase {
         XCTAssertNil(try repo.addCategory(CategoryInput(name: "Shopping", emoji: nil, isFixed: false)))
         XCTAssertEqual(try repo.restoreCategory(id: shopping.id), .duplicateName)
 
-        // Move skips archived
-        let ent = try category(named: "Entertainment")
-        try repo.moveCategory(id: ent.id, direction: -1)
+        // Move skips archived and supports arbitrary offsets
+        let entIndex = try activeNames().firstIndex(of: "Entertainment")!
+        try repo.moveCategories(fromOffsets: IndexSet(integer: entIndex), toOffset: 1)
         XCTAssertEqual(Array(try activeNames().prefix(3)), ["Eating", "Entertainment", "Transport"])
 
         // Never archive last active
@@ -189,6 +189,80 @@ final class PebbleRepositoryTests: XCTestCase {
             XCTAssertNil(try repo.archiveCategory(id: c.id))
         }
         XCTAssertEqual(try repo.archiveCategory(id: active[0].id), .lastActive)
+    }
+
+    func testMoveCategoriesArbitraryOffsetsAndPreservesArchived() throws {
+        // Archive two interleaved categories to verify archived order stays intact.
+        let transport = try category(named: "Transport")
+        let health = try category(named: "Health")
+        let transportOrder = transport.order
+        let healthOrder = health.order
+        XCTAssertNil(try repo.archiveCategory(id: transport.id))
+        XCTAssertNil(try repo.archiveCategory(id: health.id))
+
+        XCTAssertEqual(try activeNames(), [
+            "Food & drinks",
+            "Shopping",
+            "Entertainment",
+            "Bills & utilities",
+            "Housing",
+            "Other",
+        ])
+
+        // Move first active item to the end.
+        try repo.moveCategories(fromOffsets: IndexSet(integer: 0), toOffset: 6)
+        XCTAssertEqual(try activeNames(), [
+            "Shopping",
+            "Entertainment",
+            "Bills & utilities",
+            "Housing",
+            "Other",
+            "Food & drinks",
+        ])
+
+        // Move last active item to index 1.
+        try repo.moveCategories(fromOffsets: IndexSet(integer: 5), toOffset: 1)
+        XCTAssertEqual(try activeNames(), [
+            "Shopping",
+            "Food & drinks",
+            "Entertainment",
+            "Bills & utilities",
+            "Housing",
+            "Other",
+        ])
+
+        // No-op moves leave order unchanged.
+        try repo.moveCategories(fromOffsets: IndexSet(integer: 2), toOffset: 2)
+        try repo.moveCategories(fromOffsets: IndexSet(integer: 2), toOffset: 3)
+        XCTAssertEqual(try activeNames(), [
+            "Shopping",
+            "Food & drinks",
+            "Entertainment",
+            "Bills & utilities",
+            "Housing",
+            "Other",
+        ])
+
+        // Archived categories keep their original order values untouched.
+        XCTAssertEqual(try category(named: "Transport").order, transportOrder)
+        XCTAssertEqual(try category(named: "Health").order, healthOrder)
+
+        // Handles duplicate order values from an imported backup gracefully.
+        let dupBackup = BackupData(
+            expenses: [],
+            categories: [
+                Pebble.Category(id: "a", name: "Alpha", emoji: nil, isFixed: false, order: 0, archived: false),
+                Pebble.Category(id: "b", name: "Beta", emoji: nil, isFixed: false, order: 0, archived: false),
+                Pebble.Category(id: "c", name: "Gamma", emoji: nil, isFixed: false, order: 0, archived: false),
+                Pebble.Category(id: "d", name: "Archived", emoji: nil, isFixed: false, order: 0, archived: true),
+            ],
+            noSpendDays: [],
+            settings: AppSettings(currency: "USD")
+        )
+        try repo.replaceAll(dupBackup)
+        try repo.moveCategories(fromOffsets: IndexSet(integer: 2), toOffset: 0)
+        XCTAssertEqual(try activeNames(), ["Gamma", "Alpha", "Beta"])
+        XCTAssertEqual(try repo.listCategories().filter(\.archived).map(\.name), ["Archived"])
     }
 
     // MARK: - Currency rescaling

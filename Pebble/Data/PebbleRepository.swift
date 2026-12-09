@@ -119,20 +119,47 @@ final class PebbleRepository {
         return nil
     }
 
-    /// Swaps an active category with its neighbour above (-1) or below (+1).
-    func moveCategory(id: String, direction: Int) throws {
-        guard direction == -1 || direction == 1 else { return }
-        let descriptor = FetchDescriptor<CategoryRecord>(sortBy: [SortDescriptor(\.order, order: .forward)])
-        let active = try context.fetch(descriptor).filter { !$0.archived }
-        guard let index = active.firstIndex(where: { $0.id == id }) else { return }
-        let neighbourIndex = index + direction
-        guard active.indices.contains(neighbourIndex) else { return }
+    /// Reorders active categories from `source` offsets to `destination` offset,
+    /// leaving archived categories' order intact.
+    func moveCategories(fromOffsets source: IndexSet, toOffset destination: Int) throws {
+        var descriptor = FetchDescriptor<CategoryRecord>(sortBy: [SortDescriptor(\.order, order: .forward)])
+        descriptor.includePendingChanges = true
+        let all = try context.fetch(descriptor)
+        var active = all.filter { !$0.archived }
+        guard !active.isEmpty else { return }
 
-        let current = active[index]
-        let neighbour = active[neighbourIndex]
-        let tmp = current.order
-        current.order = neighbour.order
-        neighbour.order = tmp
+        let validIndices = source.filter { active.indices.contains($0) }.sorted()
+        guard !validIndices.isEmpty else { return }
+
+        let originalIds = active.map(\.id)
+        let originalOrders = active.map(\.order)
+        let clampedDestination = min(max(destination, 0), active.count)
+
+        let moving = validIndices.map { active[$0] }
+        let removedBefore = validIndices.filter { $0 < clampedDestination }.count
+        let validSet = Set(validIndices)
+        active = active.enumerated().compactMap { validSet.contains($0.offset) ? nil : $0.element }
+        active.insert(contentsOf: moving, at: clampedDestination - removedBefore)
+
+        guard active.map(\.id) != originalIds else { return }
+
+        // Reuse the active categories' existing sorted order slots when unique so archived
+        // categories keep their exact order values untouched; fall back to compact slots if
+        // an imported backup had duplicate order numbers.
+        if Set(originalOrders).count == originalOrders.count {
+            for (record, slot) in zip(active, originalOrders) {
+                record.order = slot
+            }
+        } else {
+            let archived = all.filter(\.archived)
+            for (index, record) in active.enumerated() {
+                record.order = index
+            }
+            for (offset, record) in archived.enumerated() {
+                record.order = active.count + offset
+            }
+        }
+
         try context.save()
     }
 

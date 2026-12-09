@@ -185,8 +185,8 @@ final class PebbleStore {
         return error
     }
 
-    func moveCategory(id: String, direction: Int) {
-        try? repo.moveCategory(id: id, direction: direction)
+    func moveCategories(fromOffsets source: IndexSet, toOffset destination: Int) {
+        try? repo.moveCategories(fromOffsets: source, toOffset: destination)
         reloadAll()
     }
 
