@@ -29,12 +29,14 @@
 		74A6B29FED3F4BC5F3C36568 /* ExpenseSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47F1F0B0D77F35F0A2211F39 /* ExpenseSheet.swift */; };
 		80412EFB05C117D3C7F496C0 /* CurrencySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAFD7817D78CF7FC20510F78 /* CurrencySheet.swift */; };
 		8C53695B12D02BC85AC069B3 /* WeekStripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1261F96928F5061B9B15DC /* WeekStripView.swift */; };
+		8EC5360F2DAC156C0E8B2003 /* CategoryPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4482DF43E5F6838ED704605B /* CategoryPickerSheet.swift */; };
 		8FCA77B6344FA36CBED32036 /* ReportScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B2BADC8FD3B824AD1B41740 /* ReportScreen.swift */; };
 		905F21C672170A59EB6300BB /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D48F48B3B235AF0A0D42FFFF /* EmptyStateView.swift */; };
 		96EB4291DB8150BE3BD99B24 /* PebbleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EE07DA4FE602F99E28E477F /* PebbleStore.swift */; };
 		9BE39EF686EDFFC8EEB6A92C /* CategoryEmojiCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FFECEF43B5A0D15DE1F3243 /* CategoryEmojiCatalog.swift */; };
 		9C35FB8D2B1CD3D300F32284 /* SwipeRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8719B829EAB2D07424CC5052 /* SwipeRulesTests.swift */; };
 		9D0A5125A5938C6C261BF45E /* PebbleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB089BB9DDEB4335275FFDD4 /* PebbleApp.swift */; };
+		A4C3F86CDDB70B83F53ABB15 /* CategoryOverflowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE5663010CA37E107E727E6B /* CategoryOverflowUITests.swift */; };
 		AFE87FECCC6B124E0B64DEAC /* DayStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC4D6B3EDF2064438E620CF0 /* DayStateTests.swift */; };
 		BCEEB2D97BE0272BDF42F710 /* FlowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA963B720088BA1CB67F84B0 /* FlowLayout.swift */; };
 		C0645D4BD65CD21D823611FE /* ReportEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EE8F62D897D35E8DC450925 /* ReportEngine.swift */; };
@@ -85,6 +87,7 @@
 		2E585B3AE3FFEEE8C2F603D2 /* PebbleRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PebbleRepositoryTests.swift; sourceTree = "<group>"; };
 		324AE224C05604A2940ADD12 /* PebbleDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PebbleDate.swift; sourceTree = "<group>"; };
 		354D73B4109C642648517177 /* MoneyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyTests.swift; sourceTree = "<group>"; };
+		4482DF43E5F6838ED704605B /* CategoryPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryPickerSheet.swift; sourceTree = "<group>"; };
 		47F1F0B0D77F35F0A2211F39 /* ExpenseSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseSheet.swift; sourceTree = "<group>"; };
 		4B8F4A6507474753C8FF27D6 /* CategoryEditSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryEditSheet.swift; sourceTree = "<group>"; };
 		525B6C2837BC424849EEC853 /* Pebble.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Pebble.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -114,6 +117,7 @@
 		EB4A6895B6F2EF84E33FFBAE /* PebbleDateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PebbleDateTests.swift; sourceTree = "<group>"; };
 		EC28FD4948049693CAE0C2A4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		ED1261F96928F5061B9B15DC /* WeekStripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekStripView.swift; sourceTree = "<group>"; };
+		EE5663010CA37E107E727E6B /* CategoryOverflowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryOverflowUITests.swift; sourceTree = "<group>"; };
 		EEF0EB7AB8847FB985FF755A /* HorizontalSwipeModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HorizontalSwipeModifier.swift; sourceTree = "<group>"; };
 		FA963B720088BA1CB67F84B0 /* FlowLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowLayout.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -179,6 +183,7 @@
 		51C87387858D0CBE9D06E051 /* PebbleUITests */ = {
 			isa = PBXGroup;
 			children = (
+				EE5663010CA37E107E727E6B /* CategoryOverflowUITests.swift */,
 				2AB634303CB1111B9BDD7B94 /* WeekSwipeUITests.swift */,
 			);
 			path = PebbleUITests;
@@ -267,6 +272,7 @@
 		D6D3F5A97C846CCA9DCD3D9F /* Week */ = {
 			isa = PBXGroup;
 			children = (
+				4482DF43E5F6838ED704605B /* CategoryPickerSheet.swift */,
 				2ABEA921A35E22BFE184F3B7 /* ExpenseListView.swift */,
 				47F1F0B0D77F35F0A2211F39 /* ExpenseSheet.swift */,
 				198F7DD390CD85D1677B074B /* WeekScreen.swift */,
@@ -390,6 +396,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A4C3F86CDDB70B83F53ABB15 /* CategoryOverflowUITests.swift in Sources */,
 				541B90CDD9FBC9AA16261677 /* WeekSwipeUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -418,6 +425,7 @@
 				F0614F77ADAB2A989AB0078A /* CategoryEditSheet.swift in Sources */,
 				9BE39EF686EDFFC8EEB6A92C /* CategoryEmojiCatalog.swift in Sources */,
 				270CB589FC9285F2D616F525 /* CategoryExpensesSheet.swift in Sources */,
+				8EC5360F2DAC156C0E8B2003 /* CategoryPickerSheet.swift in Sources */,
 				6FB212A26027135F1CFC0628 /* CategoryRules.swift in Sources */,
 				56B41B95DA6113E9FBA33A7C /* Currencies.swift in Sources */,
 				80412EFB05C117D3C7F496C0 /* CurrencySheet.swift in Sources */,

@@ -7,6 +7,7 @@ struct PebbleApp: App {
 
     init() {
         let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            || ProcessInfo.processInfo.arguments.contains("-pebble-in-memory")
         let container: ModelContainer
         do {
             container = try PebbleModelContainer.make(inMemory: isRunningTests)

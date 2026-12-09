@@ -29,6 +29,7 @@ struct ExpenseSheet: View {
     @State private var selectedDate: Date
     @State private var note: String
     @State private var chipHaptic = 0
+    @State private var pickingCategory = false
 
     init(
         target: ExpenseSheetTarget,
@@ -148,36 +149,21 @@ struct ExpenseSheet: View {
             .contentShape(Rectangle())
             .onTapGesture { amountFocused = true }
 
-            // Category chips + Date & Note (scrollable if keyboard leaves little room)
+            // Category chips (capped to 3 rows with "More ›" overflow) + Date & Note
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    FlowLayout(spacing: 6) {
-                        ForEach(chips) { category in
-                            let selected = category.id == selectedCategoryId
-                            Button {
-                                selectedCategoryId = category.id
-                                chipHaptic += 1
-                            } label: {
-                                HStack(spacing: 4) {
-                                    if let emoji = category.emoji, !emoji.isEmpty {
-                                        Text(emoji)
-                                            .accessibilityHidden(true)
-                                    }
-                                    Text(category.name)
-                                }
-                                .font(.system(size: 14.5))
-                                .foregroundStyle(selected ? Theme.accentContrast : Theme.text)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .background(
-                                    selected ? Theme.accent : Theme.chip,
-                                    in: Capsule()
-                                )
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(selected ? .isSelected : [])
+                    CategoryChipsSection(
+                        chips: chips,
+                        selectedCategoryId: selectedCategoryId,
+                        onSelect: { categoryId in
+                            selectedCategoryId = categoryId
+                            chipHaptic += 1
+                        },
+                        onOpenMore: {
+                            amountFocused = false
+                            pickingCategory = true
                         }
-                    }
+                    )
                     .sensoryFeedback(.selection, trigger: chipHaptic)
 
                     HStack(spacing: 8) {
@@ -239,6 +225,15 @@ struct ExpenseSheet: View {
         .background(Theme.surface.ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+        .sheet(isPresented: $pickingCategory) {
+            CategoryPickerSheet(
+                categories: chips,
+                selectedCategoryId: selectedCategoryId,
+                onSelect: { categoryId in
+                    selectedCategoryId = categoryId
+                }
+            )
+        }
         .onAppear {
             if !isEditing {
                 amountFocused = true
@@ -252,5 +247,151 @@ struct ExpenseSheet: View {
         }
         onSave(ExpenseInput(amount: amount, categoryId: categoryId, date: dateISO, note: note), editingId)
         dismiss()
+    }
+}
+
+// MARK: - Bounded Category Chips
+
+private struct CategoryChipsSection: View {
+    private static let chipSpacing: CGFloat = 6
+    private static let maxRows = 3
+
+    let chips: [Category]
+    let selectedCategoryId: String?
+    let onSelect: (String) -> Void
+    let onOpenMore: () -> Void
+
+    @State private var containerWidth: CGFloat = 0
+    @State private var measuredChipWidths: [String: CGFloat] = [:]
+    @State private var measuredMoreWidth: CGFloat = 0
+
+    private var packing: CategoryRules.ChipPacking {
+        guard containerWidth > 0, measuredMoreWidth > 0 else {
+            return CategoryRules.ChipPacking(visibleIndices: Array(chips.indices), showMore: false)
+        }
+        let widths = chips.map { Double(measuredChipWidths[$0.id] ?? 0) }
+        guard !widths.contains(0) else {
+            return CategoryRules.ChipPacking(visibleIndices: Array(chips.indices), showMore: false)
+        }
+        let selectedIndex = selectedCategoryId.flatMap { id in
+            chips.firstIndex(where: { $0.id == id })
+        }
+        return CategoryRules.packCategoryChips(
+            widths: widths,
+            moreWidth: Double(measuredMoreWidth),
+            selectedIndex: selectedIndex,
+            maxWidth: Double(containerWidth),
+            spacing: Double(Self.chipSpacing),
+            maxRows: Self.maxRows
+        )
+    }
+
+    var body: some View {
+        let currentPacking = packing
+        let visibleCategories = currentPacking.visibleIndices.map { chips[$0] }
+
+        FlowLayout(spacing: Self.chipSpacing) {
+            ForEach(visibleCategories) { category in
+                let selected = category.id == selectedCategoryId
+                Button {
+                    onSelect(category.id)
+                } label: {
+                    CategoryChipLabel(category: category, selected: selected)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+
+            if currentPacking.showMore {
+                Button {
+                    onOpenMore()
+                } label: {
+                    MoreCategoryChipLabel()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("More categories")
+                .accessibilityHint("Shows all categories")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { width in
+            if abs(width - containerWidth) > 0.5 {
+                containerWidth = width
+            }
+        }
+        .background(
+            ZStack(alignment: .topLeading) {
+                ForEach(chips) { category in
+                    CategoryChipLabel(category: category, selected: false)
+                        .fixedSize()
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.size.width
+                        } action: { width in
+                            if abs((measuredChipWidths[category.id] ?? 0) - width) > 0.5 {
+                                measuredChipWidths[category.id] = width
+                            }
+                        }
+                }
+                MoreCategoryChipLabel()
+                    .fixedSize()
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.size.width
+                    } action: { width in
+                        if abs(width - measuredMoreWidth) > 0.5 {
+                            measuredMoreWidth = width
+                        }
+                    }
+            }
+            .opacity(0)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+        )
+    }
+}
+
+private struct CategoryChipLabel: View {
+    let category: Category
+    let selected: Bool
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let emoji = category.emoji, !emoji.isEmpty {
+                Text(emoji)
+                    .accessibilityHidden(true)
+            }
+            Text(category.name)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+        .font(.system(size: 14.5))
+        .foregroundStyle(selected ? Theme.accentContrast : Theme.text)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(
+            selected ? Theme.accent : Theme.chip,
+            in: Capsule()
+        )
+    }
+}
+
+private struct MoreCategoryChipLabel: View {
+    var body: some View {
+        HStack(spacing: 3) {
+            Text("More")
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .semibold))
+                .accessibilityHidden(true)
+        }
+        .font(.system(size: 14.5, weight: .medium))
+        .foregroundStyle(Theme.accent)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Theme.surface, in: Capsule())
+        .overlay(
+            Capsule()
+                .strokeBorder(Theme.accent.opacity(0.4), lineWidth: 1)
+        )
     }
 }
