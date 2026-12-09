@@ -35,6 +35,20 @@
                ReferencedContainer = "container:Pebble.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "68919F99419C4D392EBFF9AA"
+               BuildableName = "PebbleUITests.xctest"
+               BlueprintName = "PebbleUITests"
+               ReferencedContainer = "container:Pebble.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -61,6 +75,17 @@
                BlueprintIdentifier = "0CC88F7FC65A5C020CD826C9"
                BuildableName = "PebbleTests.xctest"
                BlueprintName = "PebbleTests"
+               ReferencedContainer = "container:Pebble.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "68919F99419C4D392EBFF9AA"
+               BuildableName = "PebbleUITests.xctest"
+               BlueprintName = "PebbleUITests"
                ReferencedContainer = "container:Pebble.xcodeproj">
             </BuildableReference>
          </TestableReference>

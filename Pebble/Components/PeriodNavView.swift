@@ -35,6 +35,7 @@ struct PeriodNavView: View {
             }
             .multilineTextAlignment(.center)
             .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("period-nav-label")
 
             Spacer(minLength: 8)
 

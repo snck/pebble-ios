@@ -44,18 +44,32 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Pebble.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Pebble"
         BUNDLE_LOADER: "$(TEST_HOST)"
+  PebbleUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: PebbleUITests
+    dependencies:
+      - target: Pebble
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pebble.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Pebble
 schemes:
   Pebble:
     build:
       targets:
         Pebble: all
         PebbleTests: [test]
+        PebbleUITests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
         - PebbleTests
+        - PebbleUITests
     profile:
       config: Release
     analyze:

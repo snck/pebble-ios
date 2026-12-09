@@ -17,6 +17,7 @@
 		4902040F66441D71519E303D /* WeekScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 198F7DD390CD85D1677B074B /* WeekScreen.swift */; };
 		493DC87052C5D133FCA4BDA6 /* CategoryRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABD3B32493FE4C7239CB310E /* CategoryRulesTests.swift */; };
 		4D31F7198C49DEAF20888F6D /* PebbleRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E585B3AE3FFEEE8C2F603D2 /* PebbleRepositoryTests.swift */; };
+		541B90CDD9FBC9AA16261677 /* WeekSwipeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AB634303CB1111B9BDD7B94 /* WeekSwipeUITests.swift */; };
 		56B41B95DA6113E9FBA33A7C /* Currencies.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3DA9B7A9E5C8BC29968BF43 /* Currencies.swift */; };
 		5B92F7CF5DF486F114FEA49C /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89EE9C5A4442A275D8D3A23D /* RootTabView.swift */; };
 		5E683D9AB7B82B3877622B54 /* ImportConfirmSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83E44A00CDCBA38B0E24D84E /* ImportConfirmSheet.swift */; };
@@ -50,6 +51,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		64BA9A1B5D4A4F3ED8010E0C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 22A577B38AEE490E51C0730E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 037474DC2665A1DA6658118D;
+			remoteInfo = Pebble;
+		};
 		EB35CBA5CC4FF96DB27879BE /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 22A577B38AEE490E51C0730E /* Project object */;
@@ -68,13 +76,14 @@
 		20C403BED514E8B4EAAF4CE1 /* BackupCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupCodec.swift; sourceTree = "<group>"; };
 		2199F63EEA7EECF51F8609E8 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		297912B2168B4AFE30984A3D /* SwipeRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeRules.swift; sourceTree = "<group>"; };
+		2AB634303CB1111B9BDD7B94 /* WeekSwipeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekSwipeUITests.swift; sourceTree = "<group>"; };
 		2ABEA921A35E22BFE184F3B7 /* ExpenseListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseListView.swift; sourceTree = "<group>"; };
 		2E585B3AE3FFEEE8C2F603D2 /* PebbleRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PebbleRepositoryTests.swift; sourceTree = "<group>"; };
 		324AE224C05604A2940ADD12 /* PebbleDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PebbleDate.swift; sourceTree = "<group>"; };
 		354D73B4109C642648517177 /* MoneyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyTests.swift; sourceTree = "<group>"; };
 		47F1F0B0D77F35F0A2211F39 /* ExpenseSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseSheet.swift; sourceTree = "<group>"; };
 		4B8F4A6507474753C8FF27D6 /* CategoryEditSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryEditSheet.swift; sourceTree = "<group>"; };
-		525B6C2837BC424849EEC853 /* Pebble.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pebble.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		525B6C2837BC424849EEC853 /* Pebble.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Pebble.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6A9387EA4411B7686601807D /* CategoryRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryRules.swift; sourceTree = "<group>"; };
 		6B2BADC8FD3B824AD1B41740 /* ReportScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportScreen.swift; sourceTree = "<group>"; };
 		6CFB14773980A966B9A7AE81 /* BackupCodecTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupCodecTests.swift; sourceTree = "<group>"; };
@@ -88,6 +97,7 @@
 		AB5D94EBBB5CDFD1BB4782EF /* Money.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Money.swift; sourceTree = "<group>"; };
 		ABD3B32493FE4C7239CB310E /* CategoryRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryRulesTests.swift; sourceTree = "<group>"; };
 		BB089BB9DDEB4335275FFDD4 /* PebbleApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PebbleApp.swift; sourceTree = "<group>"; };
+		BC884FF7BC332BCD661DA7E2 /* PebbleUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PebbleUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0B592BC34C8D9181AF95E10 /* CategoryExpensesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryExpensesSheet.swift; sourceTree = "<group>"; };
 		C3DA9B7A9E5C8BC29968BF43 /* Currencies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Currencies.swift; sourceTree = "<group>"; };
 		C9E6F3EF17785642717E81E3 /* PebbleRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PebbleRepository.swift; sourceTree = "<group>"; };
@@ -161,6 +171,14 @@
 			path = Domain;
 			sourceTree = "<group>";
 		};
+		51C87387858D0CBE9D06E051 /* PebbleUITests */ = {
+			isa = PBXGroup;
+			children = (
+				2AB634303CB1111B9BDD7B94 /* WeekSwipeUITests.swift */,
+			);
+			path = PebbleUITests;
+			sourceTree = "<group>";
+		};
 		5BF9E2B5398B033BDDDE0843 /* Components */ = {
 			isa = PBXGroup;
 			children = (
@@ -215,6 +233,7 @@
 			children = (
 				062975B213E28F94321BA3B3 /* Pebble */,
 				7B4F3C9136FC3E98A20BE5F1 /* PebbleTests */,
+				51C87387858D0CBE9D06E051 /* PebbleUITests */,
 				AF0F3C87A78534DD5731D0FD /* Products */,
 			);
 			sourceTree = "<group>";
@@ -224,6 +243,7 @@
 			children = (
 				525B6C2837BC424849EEC853 /* Pebble.app */,
 				9AD19930717DBC159FFEA63E /* PebbleTests.xctest */,
+				BC884FF7BC332BCD661DA7E2 /* PebbleUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -288,6 +308,24 @@
 			productReference = 9AD19930717DBC159FFEA63E /* PebbleTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		68919F99419C4D392EBFF9AA /* PebbleUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EFA1761DAF5ECB65BCD4639F /* Build configuration list for PBXNativeTarget "PebbleUITests" */;
+			buildPhases = (
+				1C6CEEBE76789F60DD5EFF30 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FE1A61C949BB2952A0904C01 /* PBXTargetDependency */,
+			);
+			name = PebbleUITests;
+			packageProductDependencies = (
+			);
+			productName = PebbleUITests;
+			productReference = BC884FF7BC332BCD661DA7E2 /* PebbleUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -297,8 +335,15 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					037474DC2665A1DA6658118D = {
+						DevelopmentTeam = "";
+					};
 					0CC88F7FC65A5C020CD826C9 = {
 						DevelopmentTeam = "";
+					};
+					68919F99419C4D392EBFF9AA = {
+						DevelopmentTeam = "";
+						TestTargetID = 037474DC2665A1DA6658118D;
 					};
 				};
 			};
@@ -318,6 +363,7 @@
 			targets = (
 				037474DC2665A1DA6658118D /* Pebble */,
 				0CC88F7FC65A5C020CD826C9 /* PebbleTests */,
+				68919F99419C4D392EBFF9AA /* PebbleUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -334,6 +380,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		1C6CEEBE76789F60DD5EFF30 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				541B90CDD9FBC9AA16261677 /* WeekSwipeUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		22C25AA7FD4F062434FB298D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -395,6 +449,11 @@
 			target = 037474DC2665A1DA6658118D /* Pebble */;
 			targetProxy = EB35CBA5CC4FF96DB27879BE /* PBXContainerItemProxy */;
 		};
+		FE1A61C949BB2952A0904C01 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 037474DC2665A1DA6658118D /* Pebble */;
+			targetProxy = 64BA9A1B5D4A4F3ED8010E0C /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -404,7 +463,6 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = ZJBFPBVQAP;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Pebble;
@@ -424,13 +482,29 @@
 			};
 			name = Release;
 		};
+		3621AF1767EC9191ED7F75EB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pebble.app.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Pebble;
+			};
+			name = Debug;
+		};
 		36910C7D79BAA1C907E92C1C /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = ZJBFPBVQAP;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Pebble;
@@ -551,6 +625,23 @@
 			};
 			name = Debug;
 		};
+		9DF8783F04B47F8716F36D37 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pebble.app.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Pebble;
+			};
+			name = Release;
+		};
 		FCB76B51E747D79E165FE521 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -637,6 +728,15 @@
 			buildConfigurations = (
 				4584B602145A5FFA0B2325B6 /* Debug */,
 				FCB76B51E747D79E165FE521 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EFA1761DAF5ECB65BCD4639F /* Build configuration list for PBXNativeTarget "PebbleUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3621AF1767EC9191ED7F75EB /* Debug */,
+				9DF8783F04B47F8716F36D37 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

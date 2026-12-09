@@ -48,6 +48,7 @@ struct WeekScreen: View {
                     .horizontalSwipe(
                         canNext: canNextWeek,
                         canPrev: true,
+                        prioritize: true,
                         onNext: { store.selectedDate = PebbleDate.shiftWeeks(store.selectedDate, weeks: 1, today: store.today) },
                         onPrev: { store.selectedDate = PebbleDate.shiftWeeks(store.selectedDate, weeks: -1, today: store.today) }
                     )

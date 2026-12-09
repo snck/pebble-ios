@@ -67,6 +67,8 @@ struct WeekStripView: View {
         .padding(.top, 4)
         .padding(.bottom, 8)
         .frame(maxWidth: Theme.maxContentWidth)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("week-strip")
         .sensoryFeedback(.selection, trigger: selectionHaptic)
     }
 
