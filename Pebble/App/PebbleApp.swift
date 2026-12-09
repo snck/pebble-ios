@@ -1,0 +1,26 @@
+import SwiftData
+import SwiftUI
+
+@main
+struct PebbleApp: App {
+    @State private var store: PebbleStore
+
+    init() {
+        let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        let container: ModelContainer
+        do {
+            container = try PebbleModelContainer.make(inMemory: isRunningTests)
+        } catch {
+            // Fallback to in-memory store rather than crashing if disk container fails.
+            container = try! PebbleModelContainer.make(inMemory: true)
+        }
+        let repo = PebbleRepository(container: container)
+        _store = State(initialValue: PebbleStore(repo: repo))
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootTabView(store: store)
+        }
+    }
+}
