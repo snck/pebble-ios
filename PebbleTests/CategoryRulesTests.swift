@@ -32,4 +32,16 @@ final class CategoryRulesTests: XCTestCase {
         XCTAssertEqual(CategoryRules.nextOrder([cat("a", "A", order: 3), cat("b", "B", archived: true, order: 7)]), 8)
         XCTAssertEqual(CategoryRules.nextOrder([]), 0)
     }
+
+    func testEmojiCatalogIntegrity() {
+        let all = CategoryEmojiCatalog.allEmojis
+        XCTAssertFalse(all.isEmpty)
+        XCTAssertEqual(Set(all).count, all.count, "Catalog should not contain duplicate emojis")
+        for emoji in all {
+            XCTAssertEqual(CategoryRules.lastGrapheme(emoji), emoji, "Expected single grapheme: \(emoji)")
+        }
+        for starter in StarterCategory.all {
+            XCTAssertTrue(all.contains(starter.emoji), "Missing starter emoji \(starter.emoji)")
+        }
+    }
 }

@@ -12,6 +12,7 @@ struct CategoryEditSheet: View {
     @State private var emoji: String
     @State private var isFixed: Bool
     @State private var error: CategoryError?
+    @State private var pickingEmoji = false
 
     init(
         category: Category?,
@@ -58,25 +59,32 @@ struct CategoryEditSheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .top, spacing: 12) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Emoji")
+                            Text("Icon")
                                 .font(.system(size: 13))
                                 .foregroundStyle(Theme.muted)
-                            TextField("🙂", text: $emoji)
-                                .font(.system(size: 22))
-                                .multilineTextAlignment(.center)
+                            Button {
+                                nameFocused = false
+                                pickingEmoji = true
+                            } label: {
+                                Group {
+                                    if emoji.isEmpty {
+                                        Image(systemName: "face.smiling")
+                                            .font(.system(size: 20))
+                                            .foregroundStyle(Theme.muted)
+                                    } else {
+                                        Text(emoji)
+                                            .font(.system(size: 24))
+                                    }
+                                }
                                 .frame(width: 72, height: 44)
                                 .background(Theme.bg, in: RoundedRectangle(cornerRadius: Theme.inputRadius, style: .continuous))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: Theme.inputRadius, style: .continuous)
                                         .stroke(Theme.line, lineWidth: 1)
                                 )
-                                .onChange(of: emoji) { _, newValue in
-                                    let single = CategoryRules.lastGrapheme(newValue)
-                                    if single != newValue {
-                                        emoji = single
-                                    }
-                                }
-                                .accessibilityLabel("Emoji")
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(emoji.isEmpty ? "Choose icon" : "Icon \(emoji), tap to change")
                         }
 
                         VStack(alignment: .leading, spacing: 4) {
@@ -159,6 +167,11 @@ struct CategoryEditSheet: View {
         .background(Theme.surface.ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+        .sheet(isPresented: $pickingEmoji) {
+            EmojiPickerSheet(selected: emoji) { chosen in
+                emoji = chosen
+            }
+        }
         .onAppear {
             if category == nil {
                 nameFocused = true
