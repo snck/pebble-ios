@@ -30,6 +30,43 @@ struct ReportTotals: Equatable, Sendable {
     let byCategoryId: [String: Int64]
 }
 
+/// Temporary, session-only visibility state for monetary amounts on the Report screen.
+/// Never persisted across sessions.
+struct ReportVisibilityState: Equatable, Sendable {
+    private(set) var revealedCategoryIds: Set<String> = []
+    private(set) var isMonthlyTotalRevealed: Bool = false
+
+    var hasAnyRevealed: Bool {
+        !revealedCategoryIds.isEmpty || isMonthlyTotalRevealed
+    }
+
+    mutating func toggleCategory(_ categoryId: String) {
+        if revealedCategoryIds.contains(categoryId) {
+            revealedCategoryIds.remove(categoryId)
+        } else {
+            revealedCategoryIds.insert(categoryId)
+        }
+    }
+
+    mutating func toggleMonthlyTotal() {
+        isMonthlyTotalRevealed.toggle()
+    }
+
+    /// Discards revealed state for categories no longer visible, and preserves
+    /// monthly total visibility unless the filter leaves no visible categories.
+    mutating func applyFilterChange(visibleCategoryIds: Set<String>) {
+        revealedCategoryIds.formIntersection(visibleCategoryIds)
+        if visibleCategoryIds.isEmpty {
+            isMonthlyTotalRevealed = false
+        }
+    }
+
+    mutating func reset() {
+        revealedCategoryIds.removeAll()
+        isMonthlyTotalRevealed = false
+    }
+}
+
 enum ReportEngine {
     private static func unknownCategory(id: String) -> Category {
         Category(

@@ -173,4 +173,131 @@ final class ReportEngineTests: XCTestCase {
         let onlyFixed = ReportEngine.computeTotals(expenses: [exp("rent", 5000)], categoriesById: categories, includeFixed: false)
         XCTAssertEqual(onlyFixed, ReportTotals(totalAmount: 0, byCategoryId: [:]))
     }
+
+    func testReportVisibilityStateTransitions() {
+        var state = ReportVisibilityState()
+        XCTAssertFalse(state.hasAnyRevealed)
+        XCTAssertTrue(state.revealedCategoryIds.isEmpty)
+        XCTAssertFalse(state.isMonthlyTotalRevealed)
+
+        // Toggle categories independently without affecting monthly total.
+        state.toggleCategory("food")
+        XCTAssertEqual(state.revealedCategoryIds, ["food"])
+        XCTAssertFalse(state.isMonthlyTotalRevealed)
+        XCTAssertTrue(state.hasAnyRevealed)
+
+        state.toggleCategory("transport")
+        XCTAssertEqual(state.revealedCategoryIds, ["food", "transport"])
+        XCTAssertFalse(state.isMonthlyTotalRevealed)
+
+        state.toggleCategory("food")
+        XCTAssertEqual(state.revealedCategoryIds, ["transport"])
+
+        // Toggle monthly total independently without affecting categories.
+        state.toggleMonthlyTotal()
+        XCTAssertTrue(state.isMonthlyTotalRevealed)
+        XCTAssertEqual(state.revealedCategoryIds, ["transport"])
+
+        // Filter change preserves monthly total visibility while pruning hidden categories.
+        state.toggleCategory("rent")
+        XCTAssertEqual(state.revealedCategoryIds, ["transport", "rent"])
+
+        state.applyFilterChange(visibleCategoryIds: ["food", "transport"])
+        XCTAssertTrue(state.isMonthlyTotalRevealed)
+        XCTAssertEqual(state.revealedCategoryIds, ["transport"])
+
+        // Re-enabling a previously disappeared category does not re-reveal it; monthly total stays revealed.
+        state.applyFilterChange(visibleCategoryIds: ["food", "transport", "rent"])
+        XCTAssertTrue(state.isMonthlyTotalRevealed)
+        XCTAssertEqual(state.revealedCategoryIds, ["transport"])
+
+        // Filter change that leaves no visible categories discards monthly total visibility too.
+        state.applyFilterChange(visibleCategoryIds: [])
+        XCTAssertFalse(state.isMonthlyTotalRevealed)
+        XCTAssertTrue(state.revealedCategoryIds.isEmpty)
+
+        // Reset clears everything.
+        state.toggleCategory("food")
+        state.toggleMonthlyTotal()
+        state.reset()
+        XCTAssertFalse(state.hasAnyRevealed)
+        XCTAssertTrue(state.revealedCategoryIds.isEmpty)
+        XCTAssertFalse(state.isMonthlyTotalRevealed)
+    }
+
+    @MainActor
+    func testStorePersistsIncludeFixedAndManagesReportVisibility() throws {
+        let suiteName = "com.nuttarat.pebble.tests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let container = try PebbleModelContainer.make(inMemory: true)
+        let repo = PebbleRepository(container: container)
+        let now = try XCTUnwrap(PebbleDate.fromISO("2026-10-15"))
+
+        let store = PebbleStore(repo: repo, now: now, userDefaults: defaults)
+        XCTAssertFalse(store.includeFixed)
+        XCTAssertFalse(store.reportVisibility.hasAnyRevealed)
+
+        let food = try XCTUnwrap(store.categories.active.first { !$0.isFixed })
+        let fixed = try XCTUnwrap(store.categories.active.first { $0.isFixed })
+
+        store.saveExpense(ExpenseInput(amount: 1200, categoryId: food.id, date: "2026-10-15", note: nil), editingId: nil)
+        store.saveExpense(ExpenseInput(amount: 5000, categoryId: fixed.id, date: "2026-10-15", note: nil), editingId: nil)
+
+        // Reveal variable category and monthly total with fixed costs excluded.
+        store.toggleReportCategoryAmount(id: food.id)
+        store.toggleReportMonthlyTotal()
+        XCTAssertEqual(store.reportVisibility.revealedCategoryIds, [food.id])
+        XCTAssertTrue(store.reportVisibility.isMonthlyTotalRevealed)
+
+        // Turning includeFixed ON preserves visible food category and keeps monthly total revealed.
+        store.includeFixed = true
+        XCTAssertEqual(store.reportVisibility.revealedCategoryIds, [food.id])
+        XCTAssertTrue(store.reportVisibility.isMonthlyTotalRevealed)
+
+        // Reveal fixed category, then turn includeFixed OFF: fixed category is pruned, food and monthly total stay revealed.
+        store.toggleReportCategoryAmount(id: fixed.id)
+        XCTAssertEqual(store.reportVisibility.revealedCategoryIds, [food.id, fixed.id])
+
+        store.includeFixed = false
+        XCTAssertEqual(store.reportVisibility.revealedCategoryIds, [food.id])
+        XCTAssertTrue(store.reportVisibility.isMonthlyTotalRevealed)
+
+        // Hide monthly total and turn includeFixed back ON: fixed category stays hidden, monthly total stays hidden.
+        store.toggleReportMonthlyTotal()
+        store.includeFixed = true
+        XCTAssertEqual(store.reportVisibility.revealedCategoryIds, [food.id])
+        XCTAssertFalse(store.reportVisibility.isMonthlyTotalRevealed)
+
+        // Fixed-only month: turning includeFixed OFF empties the report and resets monthly total visibility.
+        store.saveExpense(ExpenseInput(amount: 5000, categoryId: fixed.id, date: "2026-09-15", note: nil), editingId: nil)
+        store.reportMonth = "2026-09"
+        store.toggleReportMonthlyTotal()
+        XCTAssertTrue(store.reportVisibility.isMonthlyTotalRevealed)
+        store.includeFixed = false
+        XCTAssertFalse(store.reportVisibility.isMonthlyTotalRevealed)
+        store.includeFixed = true
+        XCTAssertFalse(store.reportVisibility.isMonthlyTotalRevealed)
+
+        // Navigating to another month resets visibility while preserving includeFixed.
+        store.toggleReportMonthlyTotal()
+        store.reportMonth = "2026-10"
+        XCTAssertTrue(store.includeFixed)
+        XCTAssertFalse(store.reportVisibility.hasAnyRevealed)
+
+        // Leaving report screen resets visibility while preserving includeFixed.
+        store.toggleReportCategoryAmount(id: food.id)
+        store.toggleReportMonthlyTotal()
+        store.resetReportVisibility()
+        XCTAssertTrue(store.includeFixed)
+        XCTAssertFalse(store.reportVisibility.hasAnyRevealed)
+
+        // Simulated relaunch restores includeFixed from UserDefaults, with all amounts hidden.
+        store.toggleReportCategoryAmount(id: food.id)
+        store.toggleReportMonthlyTotal()
+        let relaunched = PebbleStore(repo: repo, now: now, userDefaults: defaults)
+        XCTAssertTrue(relaunched.includeFixed)
+        XCTAssertFalse(relaunched.reportVisibility.hasAnyRevealed)
+    }
 }

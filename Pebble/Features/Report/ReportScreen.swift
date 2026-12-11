@@ -25,24 +25,23 @@ struct ReportScreen: View {
         )
     }
 
-    private var previousReport: Report {
-        ReportEngine.computeReport(
-            expenses: store.previousMonthExpenses,
+    private var totals: ReportTotals? {
+        guard store.reportVisibility.hasAnyRevealed, !report.rows.isEmpty else { return nil }
+        return ReportEngine.computeTotals(
+            expenses: store.monthExpenses,
             categoriesById: store.categories.byId,
             includeFixed: store.includeFixed
         )
     }
 
-    private var changes: [String: String] {
-        ReportEngine.compareShares(current: report, previous: previousReport)
-    }
-
-    private var totals: ReportTotals? {
-        guard store.showReportAmounts, !report.rows.isEmpty else { return nil }
-        return ReportEngine.computeTotals(
-            expenses: store.monthExpenses,
-            categoriesById: store.categories.byId,
-            includeFixed: store.includeFixed
+    private var includeFixedBinding: Binding<Bool> {
+        Binding(
+            get: { store.includeFixed },
+            set: { newValue in
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                    store.includeFixed = newValue
+                }
+            }
         )
     }
 
@@ -68,73 +67,60 @@ struct ReportScreen: View {
                             .padding(.bottom, 12)
 
                         if !store.monthExpenses.isEmpty {
-                            VStack(spacing: 0) {
-                                Toggle(isOn: $store.includeFixed) {
-                                    Text("Include fixed costs")
-                                        .font(.system(size: 16))
-                                        .foregroundStyle(Theme.text)
-                                }
-                                .tint(Theme.accent)
-                                .frame(minHeight: 44)
-
-                                if !report.rows.isEmpty {
-                                    Toggle(isOn: $store.showReportAmounts.animation(reduceMotion ? nil : .easeInOut(duration: 0.2))) {
-                                        Text("Show amounts")
-                                            .font(.system(size: 16))
-                                            .foregroundStyle(Theme.text)
-                                    }
-                                    .tint(Theme.accent)
-                                    .frame(minHeight: 44)
-                                }
+                            Toggle(isOn: includeFixedBinding) {
+                                Text("Include fixed costs")
+                                    .font(.system(size: 16))
+                                    .foregroundStyle(Theme.text)
                             }
+                            .tint(Theme.accent)
+                            .frame(minHeight: 44)
                             .padding(.bottom, 8)
                         }
 
                         if !report.rows.isEmpty {
-                            if let totals {
-                                let formattedTotal = Money.formatAmount(totals.totalAmount, currency: store.settings.currency)
-                                HStack {
-                                    Text("Total")
-                                        .font(.system(size: 15.5))
-                                        .foregroundStyle(Theme.muted)
-                                    Spacer(minLength: 12)
-                                    Text(formattedTotal)
-                                        .font(.system(size: 20, weight: .semibold))
-                                        .monospacedDigit()
-                                        .foregroundStyle(Theme.text)
-                                }
-                                .padding(.horizontal, 14)
-                                .frame(minHeight: 52)
-                                .background(
-                                    Theme.surface,
-                                    in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-                                )
-                                .padding(.bottom, 12)
-                                .accessibilityElement(children: .combine)
-                                .accessibilityLabel("Total spending for \(monthLabel), \(formattedTotal)")
-                                .transition(.opacity)
-                            }
+                            Text("Tap any category to see its amount.")
+                                .font(.system(size: 13.5))
+                                .foregroundStyle(Theme.muted)
+                                .padding(.bottom, 8)
 
                             VStack(spacing: 0) {
                                 ForEach(report.rows) { row in
-                                    let amountText: String? = totals.flatMap { t in
-                                        t.byCategoryId[row.category.id].map {
+                                    let isRevealed = store.reportVisibility.revealedCategoryIds.contains(row.category.id)
+                                    let revealedAmount: String? = isRevealed
+                                        ? totals?.byCategoryId[row.category.id].map {
                                             Money.formatAmount($0, currency: store.settings.currency)
                                         }
-                                    }
+                                        : nil
+
                                     ReportBarRow(
                                         row: row,
-                                        change: changes[row.category.id],
-                                        amountText: amountText,
-                                        onOpen: { openCategory = row.category }
+                                        revealedAmount: revealedAmount,
+                                        onToggleAmount: {
+                                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                                                store.toggleReportCategoryAmount(id: row.category.id)
+                                            }
+                                        },
+                                        onOpenExpenses: {
+                                            openCategory = row.category
+                                        }
                                     )
                                 }
                             }
 
-                            Text("Based on \(report.expenseCount) \(report.expenseCount == 1 ? "expense" : "expenses")")
-                                .font(.system(size: 14))
-                                .foregroundStyle(Theme.muted)
-                                .padding(.top, 12)
+                            let revealedMonthlyTotal: String? = store.reportVisibility.isMonthlyTotalRevealed
+                                ? totals.map { Money.formatAmount($0.totalAmount, currency: store.settings.currency) }
+                                : nil
+
+                            MonthlyTotalCard(
+                                includeFixed: store.includeFixed,
+                                revealedTotal: revealedMonthlyTotal,
+                                onToggle: {
+                                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                                        store.toggleReportMonthlyTotal()
+                                    }
+                                }
+                            )
+                            .padding(.top, 16)
                         } else if report.hiddenFixedCount > 0 {
                             Spacer(minLength: 24)
                             EmptyStateView(
@@ -180,14 +166,14 @@ struct ReportScreen: View {
 
 private struct ReportBarRow: View {
     let row: ReportRow
-    let change: String?
-    let amountText: String?
-    let onOpen: () -> Void
+    let revealedAmount: String?
+    let onToggleAmount: () -> Void
+    let onOpenExpenses: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Button(action: onOpen) {
+        Button(action: onToggleAmount) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     HStack(spacing: 6) {
@@ -210,26 +196,11 @@ private struct ReportBarRow: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                    if let amountText {
-                        Text(amountText)
-                            .font(.system(size: 16, weight: .semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(Theme.text)
-                            .fixedSize(horizontal: true, vertical: false)
-                    } else {
-                        HStack(spacing: 0) {
-                            Text(row.label)
-                                .font(.system(size: 16, weight: .semibold))
-                                .monospacedDigit()
-                                .foregroundStyle(Theme.text)
-                            if let change {
-                                Text(" · \(change)")
-                                    .font(.system(size: 13.5))
-                                    .foregroundStyle(Theme.muted)
-                            }
-                        }
+                    Text(row.label)
+                        .font(.system(size: 16, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.text)
                         .fixedSize(horizontal: true, vertical: false)
-                    }
                 }
 
                 GeometryReader { geo in
@@ -245,30 +216,105 @@ private struct ReportBarRow: View {
                 .frame(height: 10)
                 .accessibilityHidden(true)
 
-                if amountText != nil {
-                    HStack(spacing: 0) {
-                        Text(row.label)
-                            .font(.system(size: 13, weight: .medium))
-                            .monospacedDigit()
-                            .foregroundStyle(Theme.muted)
-                        if let change {
-                            Text(" · \(change)")
-                                .font(.system(size: 13))
-                                .foregroundStyle(Theme.muted)
-                        }
-                    }
+                if let revealedAmount {
+                    Text(revealedAmount)
+                        .font(.system(size: 13.5))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.muted)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .transition(.opacity)
                 }
             }
             .padding(.vertical, 10)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .contextMenu {
+            Button(action: onOpenExpenses) {
+                Label("View expenses", systemImage: "list.bullet")
+            }
+        }
         .accessibilityLabel(accessibilityLabel)
+        .accessibilityHint(revealedAmount == nil ? "Double-tap to reveal amount" : "Double-tap to hide amount")
+        .accessibilityAction(named: "View expenses", onOpenExpenses)
+        .accessibilityIdentifier("report-category-row-\(row.category.name)")
     }
 
     private var accessibilityLabel: String {
-        let amountPart = amountText.map { ", \($0)" } ?? ""
-        let changePart = change.map { ", \($0)" } ?? ""
-        return "\(row.category.name)\(amountPart), \(row.label) of spending\(changePart). Show expenses"
+        let fixedPart = row.category.isFixed ? ", fixed cost" : ""
+        let amountPart = revealedAmount.map { ", \($0)" } ?? ""
+        return "\(row.category.name)\(fixedPart), \(row.label) of spending\(amountPart)"
+    }
+}
+
+private struct MonthlyTotalCard: View {
+    let includeFixed: Bool
+    let revealedTotal: String?
+    let onToggle: () -> Void
+
+    private var scopeCaption: String {
+        includeFixed ? "Including fixed costs" : "Excluding fixed costs"
+    }
+
+    var body: some View {
+        Button(action: onToggle) {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Monthly total")
+                        .font(.system(size: 15.5, weight: .medium))
+                        .foregroundStyle(Theme.text)
+                    Text(scopeCaption)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.muted)
+                }
+
+                Spacer(minLength: 12)
+
+                HStack(spacing: 6) {
+                    if let revealedTotal {
+                        Text(revealedTotal)
+                            .font(.system(size: 16, weight: .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.text)
+                            .fixedSize(horizontal: true, vertical: false)
+                        Image(systemName: "eye.slash")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Theme.muted)
+                            .accessibilityHidden(true)
+                    } else {
+                        Text("Reveal")
+                            .font(.system(size: 14.5, weight: .medium))
+                            .foregroundStyle(Theme.muted)
+                        Image(systemName: "eye")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Theme.muted)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(minHeight: 56)
+            .background(
+                Theme.surface,
+                in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(revealedTotal == nil ? "Hidden" : "")
+        .accessibilityHint(revealedTotal == nil ? "Double-tap to reveal amount" : "Double-tap to hide amount")
+        .accessibilityIdentifier("report-monthly-total")
+    }
+
+    private var accessibilityLabel: String {
+        if let revealedTotal {
+            return "Monthly total, \(scopeCaption), \(revealedTotal)"
+        }
+        return "Monthly total, \(scopeCaption)"
     }
 }

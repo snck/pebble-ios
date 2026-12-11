@@ -32,9 +32,16 @@ struct RootTabView: View {
                 .tag(AppTab.settings)
         }
         .tint(Theme.accent)
+        .onChange(of: selectedTab) { oldTab, newTab in
+            if oldTab == .report && newTab != .report {
+                store.resetReportVisibility()
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 store.refreshTodayIfNeeded()
+            } else if phase == .background {
+                store.resetReportVisibility()
             }
         }
     }

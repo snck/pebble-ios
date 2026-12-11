@@ -16,7 +16,12 @@ struct PebbleApp: App {
             container = try! PebbleModelContainer.make(inMemory: true)
         }
         let repo = PebbleRepository(container: container)
-        _store = State(initialValue: PebbleStore(repo: repo))
+        let defaults: UserDefaults = if isRunningTests {
+            UserDefaults(suiteName: "com.nuttarat.pebble.tests.\(UUID().uuidString)") ?? .standard
+        } else {
+            .standard
+        }
+        _store = State(initialValue: PebbleStore(repo: repo, userDefaults: defaults))
     }
 
     var body: some Scene {

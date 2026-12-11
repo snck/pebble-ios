@@ -14,7 +14,10 @@ struct CategoryCollections: Equatable, Sendable {
 @Observable
 @MainActor
 final class PebbleStore {
+    private static let includeFixedKey = "pebble.report.includeFixed"
+
     private let repo: PebbleRepository
+    private let userDefaults: UserDefaults
     private var midnightTask: Task<Void, Never>?
 
     private(set) var today: String
@@ -25,13 +28,30 @@ final class PebbleStore {
     }
     var reportMonth: String {
         didSet {
-            if oldValue != reportMonth { reloadReportData() }
+            if oldValue != reportMonth {
+                reportVisibility.reset()
+                reloadReportData()
+            }
         }
     }
-    /// Starts off each time the app opens (per SPEC.md).
-    var includeFixed: Bool = false
-    /// Opt-in amounts on the Report screen; starts off each time the app opens.
-    var showReportAmounts: Bool = false
+    /// Persisted report filter preference; off by default for first-time users.
+    var includeFixed: Bool {
+        didSet {
+            if oldValue != includeFixed {
+                userDefaults.set(includeFixed, forKey: Self.includeFixedKey)
+                let visibleIds = Set(
+                    ReportEngine.computeReport(
+                        expenses: monthExpenses,
+                        categoriesById: categories.byId,
+                        includeFixed: includeFixed
+                    ).rows.map(\.category.id)
+                )
+                reportVisibility.applyFilterChange(visibleCategoryIds: visibleIds)
+            }
+        }
+    }
+    /// Session-only disclosure state for monetary amounts on the Report screen.
+    private(set) var reportVisibility = ReportVisibilityState()
 
     private(set) var categories: CategoryCollections = .empty
     private(set) var settings: AppSettings = AppSettings(currency: "USD")
@@ -44,12 +64,14 @@ final class PebbleStore {
         PebbleDate.startOfWeek(selectedDate)
     }
 
-    init(repo: PebbleRepository, now: Date = Date()) {
+    init(repo: PebbleRepository, now: Date = Date(), userDefaults: UserDefaults = .standard) {
         self.repo = repo
+        self.userDefaults = userDefaults
         let initialToday = PebbleDate.todayISO(now: now)
         self.today = initialToday
         self.selectedDate = initialToday
         self.reportMonth = PebbleDate.monthOf(initialToday)
+        self.includeFixed = userDefaults.bool(forKey: Self.includeFixedKey)
 
         try? repo.seedIfNeeded()
         reloadAll()
@@ -118,6 +140,20 @@ final class PebbleStore {
             start: PebbleDate.startOfMonth(prev),
             end: PebbleDate.endOfMonth(prev)
         )) ?? []
+    }
+
+    // MARK: - Report visibility
+
+    func toggleReportCategoryAmount(id: String) {
+        reportVisibility.toggleCategory(id)
+    }
+
+    func toggleReportMonthlyTotal() {
+        reportVisibility.toggleMonthlyTotal()
+    }
+
+    func resetReportVisibility() {
+        reportVisibility.reset()
     }
 
     // MARK: - Expense actions
